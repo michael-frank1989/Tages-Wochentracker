@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Task Tracker </title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#121a2b; --muted:#8fa3c8; --text:#eaf0ff;
+      --accent:#7c5cff; --good:#27c08a; --line:rgba(255,255,255,.08);
+      --shadow: 0 12px 30px rgba(0,0,0,.35);
+      --radius: 18px; --pad: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    body{
+      margin:0;
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(124,92,255,.25), transparent 50%),
+        radial-gradient(900px 500px at 85% 15%, rgba(39,192,138,.18), transparent 55%),
+        var(--bg);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      padding: 28px 14px;
+      box-sizing:border-box;
+    }
+    .wrap{ width:min(980px, 100%); }
+    header{ display:flex; gap:12px; align-items:flex-start; justify-content:space-between; margin-bottom: 18px; }
+    h1{ margin:0; font-size: 22px; letter-spacing:.2px; }
+    .subtitle{ margin-top:6px; color:var(--muted); font-size: 13px; line-height:1.35; }
+
+    .grid{ display:grid; grid-template-columns: 1fr; gap:14px; }
+    @media (min-width: 900px){ .grid{ grid-template-columns: 1fr 1fr; } }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--pad);
+    }
+
+    .row{ display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      font-size: 12px; color: var(--muted);
+    }
+    .pill strong{ color: var(--text); font-weight: 600; }
+
+    button{
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 12px;
+      cursor:pointer;
+      transition: transform .04s ease, background .15s ease;
+      font-size: 13px;
+    }
+    button:hover{ background: rgba(255,255,255,.07); }
+    button:active{ transform: translateY(1px); }
+    button.primary{ background: rgba(124,92,255,.18); border-color: rgba(124,92,255,.35); }
+    button.primary:hover{ background: rgba(124,92,255,.24); }
+
+    details{ border: 1px solid var(--line); border-radius: var(--radius); overflow:hidden; background: rgba(255,255,255,.02); }
+    summary{ list-style:none; cursor:pointer; padding: 12px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    summary::-webkit-details-marker{ display:none; }
+    .settings-body{ padding: 0 14px 14px; }
+    .settings-grid{ display:grid; grid-template-columns: 1fr; gap:10px; }
+    @media (min-width: 720px){ .settings-grid{ grid-template-columns: 1fr 1fr; } }
+
+    label{ display:flex; flex-direction:column; gap:6px; font-size: 12px; color: var(--muted); }
+
+    input[type="number"], input[type="text"], input[type="time"], select{
+      box-sizing:border-box;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      padding: 10px 10px;
+      border-radius: 12px;
+      outline:none;
+      font-size: 13px;
+    }
+    input:focus, select:focus{ border-color: rgba(124,92,255,.55); box-shadow: 0 0 0 3px rgba(124,92,255,.15); }
+
+    .tasks{ margin-top: 12px; display:flex; flex-direction:column; gap:8px; }
+
+    .task{
+      display:flex; align-items:center; gap:10px;
+      padding: 10px 10px;
+      border-radius: 14px;
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.14);
+    }
+    .task input[type="checkbox"]{ width: 18px; height: 18px; accent-color: var(--accent); }
+
+    .task .name{ flex: 1; min-width: 220px; }
+    .task .name input{
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      box-sizing:border-box;
+    }
+
+    .task.done{ border-color: rgba(39,192,138,.35); background: rgba(39,192,138,.07); }
+    .task.done .name input{ text-decoration: line-through; opacity: .9; }
+
+    .task.overdue{
+      border-color: rgba(255,80,80,.60);
+      background: rgba(255,80,80,.12);
+    }
+
+    .task.overdue .name input{
+      color:#ff8a8a;
+    }
+
+    .task.incomplete{
+      border-color: rgb(255, 223, 80);
+      background: rgba(255, 223, 80, 0.12);
+    }
+
+    .task.incomplete .name input{
+      color:#fdaa02;
+    }
+
+    .muted{ color: var(--muted); font-size: 12px; }
+    .tiny{ color: var(--muted); font-size: 11px; }
+
+    .footer-row{ margin-top: 10px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .ok{ color: var(--good); font-weight: 600; }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+      font-size: 11px; padding: 2px 6px; border-radius: 8px;
+      border: 1px solid var(--line); background: rgba(255,255,255,.03); color: var(--muted);
+      white-space:nowrap;
+    }
+
+    .handle{
+      display:inline-flex; align-items:center; justify-content:center;
+      width: 28px; height: 28px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      cursor: grab;
+      user-select:none;
+      flex: 0 0 auto;
+    }
+    .handle:active{ cursor: grabbing; }
+
+    .drop-indicator{
+      height: 0;
+      border-top: 2px solid rgba(124,92,255,.95);
+      margin: 6px 6px;
+      border-radius: 2px;
+      box-shadow: 0 0 0 2px rgba(124,92,255,.08);
+    }
+    .dragging-row{ opacity: .55; }
+
+    .moveBtns{ display:flex; gap:6px; align-items:center; flex: 0 0 auto; }
+    .iconBtn{
+      width: 32px; height: 32px; padding: 0;
+      border-radius: 12px;
+      display:inline-flex; align-items:center; justify-content:center;
+      font-size: 14px; line-height: 1;
+      background: rgba(255,255,255,.04);
+    }
+    .iconBtn[disabled]{ opacity: .35; cursor: not-allowed; }
+
+    .mini{ width: 110px; min-width:110px; }
+    .miniWide{ width: 140px; min-width:140px; }
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Tages & Wochenplan</h1>
+        <div class="subtitle">
+          Alle Daten werden nur in ihrem Browser gespeichert.
+        </div>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button id="exportBtn">Export</button>
+        <button id="importBtn">Import</button>
+      </div>
+    </header>
+
+    <details class="card" id="settingsPanel">
+      <summary>
+        <span><strong>Einstellungen</strong> <span class="tiny">(Ablaufzeiten + Anzahl Aufgaben)</span></span>
+        <span class="pill"><span>Storage:</span> <strong>local</strong></span>
+      </summary>
+      <div class="settings-body">
+        <div class="settings-grid">
+          <label>Ablaufzeit für Tägliche arbeiten (local) <input type="time" id="dailyTime" /></label>
+          <label></label>
+
+          <label>
+            Ablauftag für Wöchentliche Aufgaben (local)
+            <select id="weeklyDay">
+              <option value="1">Montag</option>
+              <option value="2">Dienstag</option>
+              <option value="3">Mittwoch</option>
+              <option value="4">Donnerstag</option>
+              <option value="5">Freitag</option>
+              <option value="6">Samstag</option>
+              <option value="0">Sonntag</option>
+            </select>
+          </label>
+
+          <label>Wöchentliche Ablaufuhrzeit (local) <input type="time" id="weeklyTime" /></label>
+
+          <label>Anzahl täglicher Aufgaben <input type="number" id="dailyCount" min="0" step="1" /></label>
+          <label>Anzahl wöchentlicher Aufgaben <input type="number" id="weeklyCount" min="0" step="1" /></label>
+
+        </div>
+
+        <div class="footer-row">
+          <div class="row">
+            <button class="primary" id="applySettingsBtn">Apply</button>
+            <button id="wipeBtn">Wipe data</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <div class="grid" style="margin-top:14px;">
+      <section class="card">
+        <div class="row">
+          <div>
+            <h2 style="margin:0; font-size: 18px;">Daily</h2>
+            <div class="tiny">Fixed daily reset time.</div>
+          </div>
+          <div class="row">
+            <span class="pill">Next Reset: <strong id="dailyCountdown">—</strong></span>
+            <button id="dailyResetNow">Reset now</button>
+          </div>
+        </div>
+
+        <div class="tasks" id="dailyTasks"></div>
+
+        <div class="footer-row">
+          <span class="muted">Completed: <span class="ok" id="dailyDone">0</span>/<span id="dailyTotal">0</span></span>
+          <span class="muted">Last Reset: <span class="kbd" id="dailyLastReset">—</span></span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <div>
+            <h2 style="margin:0; font-size: 18px;">Weekly</h2>
+            <div class="tiny">Fixed weekly reset weekday + time.</div>
+          </div>
+          <div class="row">
+            <span class="pill">Next Reset: <strong id="weeklyCountdown">—</strong></span>
+            <button id="weeklyResetNow">Reset now</button>
+          </div>
+        </div>
+
+        <div class="tasks" id="weeklyTasks"></div>
+
+        <div class="footer-row">
+          <span class="muted">Completed: <span class="ok" id="weeklyDone">0</span>/<span id="weeklyTotal">0</span></span>
+          <span class="muted">Last Reset: <span class="kbd" id="weeklyLastReset">—</span></span>
+        </div>
+      </section>
+    </div>
+
+    <div class="muted" style="margin-top:14px; line-height:1.4;">
+      Tip: reorder via <span class="kbd">☰</span> drag or <span class="kbd">↑</span>/<span class="kbd">↓</span>.
+    </div>
+
+    <input id="importFile" type="file" accept="application/json" style="display:none;" />
+  </div>
+
+<script>
+(() => {
+  const STORAGE_KEY = "task_tracker_interaction_safe_v1";
+
+  const DEFAULT_STATE = {
+    version: 1,
+    config: {
+      dailyResetTime: "17:00",
+      weeklyResetDay: 2,
+      weeklyResetTime: "10:00",
+      dailyCount: 5,
+      weeklyCount: 5,
+      everyXCount: 0,
+      advWeeklyCount: 0
+    },
+    groups: {
+      daily: { tasks: [], lastResetAt: null, nextResetAt: null },
+      weekly:{ tasks: [], lastResetAt: null, nextResetAt: null },
+      everyX:{ tasks: [] },
+      advWeekly:{ tasks: [] }
+    }
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const nowMs = () => Date.now();
+
+  function deepClone(obj){
+    if (typeof structuredClone === "function") return structuredClone(obj);
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uid(){
+    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  }
+
+  function clampInt(v,min,max){
+    if (Number.isNaN(v)) return min;
+    return Math.min(max, Math.max(min, v));
+  }
+
+  function parseTimeHHMM(str){
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(str || "").trim());
+    if(!m) return {h:0,min:0};
+    return {h: clampInt(parseInt(m[1],10),0,23), min: clampInt(parseInt(m[2],10),0,59)};
+  }
+
+  function computeNextDailyResetAt(baseMs, timeStr){
+    const {h,min} = parseTimeHHMM(timeStr);
+    const base = new Date(baseMs);
+    const target = new Date(baseMs);
+    target.setHours(h,min,0,0);
+    if(target.getTime() <= base.getTime()){
+      target.setDate(target.getDate()+1);
+      target.setHours(h,min,0,0);
+    }
+    return target.getTime();
+  }
+
+  function computeNextWeeklyResetAt(baseMs, dowTarget, timeStr){
+    const {h,min} = parseTimeHHMM(timeStr);
+    const base = new Date(baseMs);
+    const cur = base.getDay();
+    let add = (dowTarget - cur + 7) % 7;
+    const target = new Date(baseMs);
+    target.setDate(target.getDate()+add);
+    target.setHours(h,min,0,0);
+    if(target.getTime() <= base.getTime()){
+      target.setDate(target.getDate()+7);
+      target.setHours(h,min,0,0);
+    }
+    return target.getTime();
+  }
+
+  function fmtDateTime(ms){ return ms ? new Date(ms).toLocaleString() : "—"; }
+
+  function fmtCountdown(msRemaining){
+    if(msRemaining <= 0) return "resetting…";
+    const totalSec = Math.floor(msRemaining/1000);
+    const d = Math.floor(totalSec/86400);
+    const h = Math.floor((totalSec%86400)/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    return (d>0? d+"d ":"") + String(h).padStart(2,"0")+"h " + String(m).padStart(2,"0")+"m " + String(s).padStart(2,"0")+"s";
+  }
+
+  function fmtHMS(sec){
+    sec = Math.max(0, Math.floor(sec||0));
+    const h = Math.floor(sec/3600);
+    const m = Math.floor((sec%3600)/60);
+    const s = sec%60;
+    return `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+  }
+
+  function nextResetFor(groupKey, baseMs){
+    const t = baseMs ?? nowMs();
+    if(groupKey === "daily") return computeNextDailyResetAt(t, state.config.dailyResetTime);
+    return computeNextWeeklyResetAt(t, Number(state.config.weeklyResetDay), state.config.weeklyResetTime);
+  }
+
+  // -------- load/save --------
+  function normalizeAll(s){
+    for(const gk of ["daily","weekly"]){
+      s.groups[gk].tasks = (s.groups[gk].tasks||[]).filter(Boolean).map((t,i)=>{
+        const nt = Object.assign({
+            id: uid(),
+            text: `${gk} task ${i+1}`,
+            done:false,
+            overdue:false
+          }, t);
+        nt.id = nt.id || uid();
+        nt.text = String(nt.text ?? `${gk} task ${i+1}`);
+        nt.done = !!nt.done;
+        nt.overdue = !!nt.overdue;
+        return nt;
+      });
+    }
+
+    s.groups.everyX.tasks = (s.groups.everyX.tasks||[]).filter(Boolean).map((t,i)=>{
+      const nt = Object.assign({
+        id: uid(),
+        text: `Every X task ${i+1}`,
+        done:false,
+        durationHours:1,
+        remainingSec:0,
+        running:false,
+        lastTick:null
+      }, t);
+      nt.id = nt.id || uid();
+      nt.text = String(nt.text ?? `Every X task ${i+1}`);
+      nt.done = !!nt.done;
+      nt.durationHours = Number.isFinite(nt.durationHours) ? Math.max(0, nt.durationHours) : 1;
+      nt.remainingSec = Number.isFinite(nt.remainingSec) ? Math.max(0, nt.remainingSec) : 0;
+      nt.running = !!nt.running;
+      nt.lastTick = (typeof nt.lastTick === "number" && isFinite(nt.lastTick)) ? nt.lastTick : null;
+      if(!nt.done){ nt.running=false; nt.remainingSec=0; nt.lastTick=null; }
+      return nt;
+    });
+
+    s.groups.advWeekly.tasks = (s.groups.advWeekly.tasks||[]).filter(Boolean).map((t,i)=>{
+      const nt = Object.assign({
+        id: uid(),
+        text: `Adv weekly task ${i+1}`,
+        done:false,
+        weeklyDay:2,
+        weeklyTime:"10:00",
+        nextResetAt:null
+      }, t);
+      nt.id = nt.id || uid();
+      nt.text = String(nt.text ?? `Adv weekly task ${i+1}`);
+      nt.done = !!nt.done;
+      nt.weeklyDay = Number.isFinite(nt.weeklyDay) ? ((nt.weeklyDay%7)+7)%7 : 2;
+      nt.weeklyTime = (typeof nt.weeklyTime === "string" && /^\d{1,2}:\d{2}$/.test(nt.weeklyTime.trim()))
+        ? nt.weeklyTime.trim().slice(0,5)
+        : "10:00";
+      nt.nextResetAt = (typeof nt.nextResetAt === "number" && isFinite(nt.nextResetAt)) ? nt.nextResetAt : null;
+      return nt;
+    });
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return deepClone(DEFAULT_STATE);
+      const parsed = JSON.parse(raw);
+      const s = deepClone(DEFAULT_STATE);
+      if(parsed.config) Object.assign(s.config, parsed.config);
+      for(const gk of ["daily","weekly","everyX","advWeekly"]){
+        if(parsed.groups?.[gk]) Object.assign(s.groups[gk], parsed.groups[gk]);
+      }
+
+      s.groups.daily.tasks = Array.isArray(s.groups.daily.tasks) ? s.groups.daily.tasks : [];
+      s.groups.weekly.tasks = Array.isArray(s.groups.weekly.tasks) ? s.groups.weekly.tasks : [];
+      s.groups.everyX.tasks = Array.isArray(s.groups.everyX.tasks) ? s.groups.everyX.tasks : [];
+      s.groups.advWeekly.tasks = Array.isArray(s.groups.advWeekly.tasks) ? s.groups.advWeekly.tasks : [];
+
+      for(const k of ["dailyCount","weeklyCount","everyXCount","advWeeklyCount"]){
+        if(typeof s.config[k] !== "number") s.config[k] = DEFAULT_STATE.config[k];
+      }
+
+      normalizeAll(s);
+      return s;
+    } catch {
+      return deepClone(DEFAULT_STATE);
+    }
+  }
+
+  function saveState(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  let state = loadState();
+  let lastSaveAt = 0;
+
+  // -------- ensure counts --------
+  function ensureFixedList(groupKey, count){
+    const g = state.groups[groupKey];
+    while(g.tasks.length < count){
+      const n = g.tasks.length + 1;
+      g.tasks.push({ id: uid(), text: `${groupKey} task ${n}`, done:false, overdue:false });
+    }
+    while(g.tasks.length > count) g.tasks.pop();
+  }
+
+  function ensureEveryXList(count){
+    const g = state.groups.everyX;
+    while(g.tasks.length < count){
+      const n = g.tasks.length + 1;
+      g.tasks.push({ id: uid(), text:`Every X task ${n}`, done:false, durationHours:1, remainingSec:0, running:false, lastTick:null });
+    }
+    while(g.tasks.length > count) g.tasks.pop();
+  }
+
+  function ensureAdvWeeklyList(count){
+    const g = state.groups.advWeekly;
+    while(g.tasks.length < count){
+      const n = g.tasks.length + 1;
+      g.tasks.push({ id: uid(), text:`Adv weekly task ${n}`, done:false, weeklyDay:2, weeklyTime:"10:00", nextResetAt:null });
+    }
+    while(g.tasks.length > count) g.tasks.pop();
+  }
+
+  function ensureCounts(){
+    ensureFixedList("daily", state.config.dailyCount);
+    ensureFixedList("weekly", state.config.weeklyCount);
+    ensureEveryXList(state.config.everyXCount);
+    ensureAdvWeeklyList(state.config.advWeeklyCount);
+  }
+
+  // -------- schedules --------
+  function initSchedules(){
+    const n = nowMs();
+    for(const gk of ["daily","weekly"]){
+      const g = state.groups[gk];
+      if(!g.lastResetAt) g.lastResetAt = n;
+      if(!g.nextResetAt) g.nextResetAt = nextResetFor(gk, n);
+      if(g.nextResetAt <= n) resetFixedGroup(gk);
+    }
+
+    state.groups.advWeekly.tasks.forEach(t=>{
+      if(!t.nextResetAt){
+        t.nextResetAt = computeNextWeeklyResetAt(n, Number(t.weeklyDay), t.weeklyTime);
+      }
+    });
+  }
+
+  function updateCountsDom(groupKey){
+    const g = state.groups[groupKey];
+    const done = g.tasks.reduce((a,t)=>a+(t.done?1:0),0);
+    $(groupKey+"Done").textContent = String(done);
+    $(groupKey+"Total").textContent = String(g.tasks.length);
+    $(groupKey+"LastReset").textContent = fmtDateTime(g.lastResetAt);
+  }
+
+  function updateFixedRowsDom(groupKey){
+    const container = $(groupKey+"Tasks");
+    state.groups[groupKey].tasks.forEach(t=>{
+      const row = container.querySelector(`.task[data-id="${t.id}"]`);
+      if(!row) return;
+      row.className = "task" + (t.done ? " done" : "") + (t.overdue ? " overdue" : "");
+      const cb = row.querySelector('input[type="checkbox"]');
+      if(cb) cb.checked = !!t.done;
+    });
+    updateCountsDom(groupKey);
+  }
+
+  function resetFixedGroup(groupKey){
+    const g = state.groups[groupKey];
+
+    g.tasks.forEach(t => {
+      t.overdue = !t.done;
+      t.done = false;
+    });
+
+    g.lastResetAt = nowMs();
+    g.nextResetAt = nextResetFor(groupKey, g.lastResetAt + 1000);
+
+    saveState();
+    updateFixedRowsDom(groupKey);
+  }
+
+  // -------- DnD --------
+  const dragState = { groupKey:null, fromId:null, insertIndex:null };
+
+  function ensureIndicator(container){
+    let ind = container.querySelector(".drop-indicator");
+    if(!ind){ ind = document.createElement("div"); ind.className="drop-indicator"; }
+    return ind;
+  }
+  function clearIndicator(container){
+    container.querySelector(".drop-indicator")?.remove();
+    container.querySelectorAll(".dragging-row").forEach(el=>el.classList.remove("dragging-row"));
+  }
+  function moveByIndex(arr, from, to){
+    if(from===to) return;
+    to = Math.max(0, Math.min(arr.length, to));
+    const [m] = arr.splice(from,1);
+    if(to>from) to -= 1;
+    arr.splice(to,0,m);
+  }
+
+  function wireDnD(container, groupKey, arr, rerender){
+    container.ondragover = (e)=>{
+      e.preventDefault();
+      if(dragState.groupKey !== groupKey) return;
+      const row = e.target.closest(".task");
+      if(!row){
+        const ind = ensureIndicator(container);
+        container.appendChild(ind);
+        dragState.insertIndex = arr.length;
+      }
+    };
+    container.ondrop = (e)=>{
+      e.preventDefault();
+      if(dragState.groupKey !== groupKey) return;
+      if(dragState.fromId==null || dragState.insertIndex==null) return;
+      const fromIndex = arr.findIndex(t=>t.id===dragState.fromId);
+      if(fromIndex>=0) moveByIndex(arr, fromIndex, dragState.insertIndex);
+      dragState.groupKey=null; dragState.fromId=null; dragState.insertIndex=null;
+      clearIndicator(container);
+      saveState();
+      rerender(); // only after drop => safe
+    };
+  }
+
+  // -------- render helpers (no rerender on input changes) --------
+  function renderFixedChecklist(groupKey){
+    const g = state.groups[groupKey];
+    const arr = g.tasks;
+    const container = $(groupKey+"Tasks");
+    container.innerHTML = "";
+
+    wireDnD(container, groupKey, arr, ()=>renderFixedChecklist(groupKey));
+
+    arr.forEach((task, idx)=>{
+      const row = document.createElement("div");
+      row.className = "task" + (task.done ? " done" : "") + (task.overdue ? " overdue" : "");
+      row.dataset.id = task.id;
+
+      row.addEventListener("dragover",(e)=>{
+        e.preventDefault();
+        if(dragState.groupKey!==groupKey) return;
+        const rect=row.getBoundingClientRect();
+        const before=(e.clientY-rect.top) < rect.height/2;
+        const ind=ensureIndicator(container);
+        if(before){ container.insertBefore(ind,row); dragState.insertIndex=idx; }
+        else { const next=row.nextSibling; next?container.insertBefore(ind,next):container.appendChild(ind); dragState.insertIndex=idx+1; }
+      });
+
+      const handle = document.createElement("div");
+      handle.className="handle";
+      handle.textContent="☰";
+      handle.draggable=true;
+      handle.addEventListener("dragstart",(e)=>{
+        dragState.groupKey=groupKey;
+        dragState.fromId=task.id;
+        dragState.insertIndex=idx;
+        row.classList.add("dragging-row");
+        e.dataTransfer.effectAllowed="move";
+        try{ e.dataTransfer.setData("text/plain", task.id); }catch{}
+      });
+      handle.addEventListener("dragend",()=>{
+        row.classList.remove("dragging-row");
+        clearIndicator(container);
+        dragState.groupKey=null; dragState.fromId=null; dragState.insertIndex=null;
+      });
+
+      const cb = document.createElement("input");
+      cb.type="checkbox";
+      cb.checked=!!task.done;
+      cb.addEventListener("change",()=>{
+        task.done = cb.checked;
+        if(task.done){
+          task.overdue = false;
+        }
+        row.className = "task" + (task.done ? " done" : "") + (task.overdue ? " overdue" : "");
+        saveState();
+        updateCountsDom(groupKey);
+      });
+
+      const nameWrap = document.createElement("div");
+      nameWrap.className="name";
+      const name = document.createElement("input");
+      name.type="text";
+      name.value = task.text ?? "";
+      name.addEventListener("input",()=>{ task.text = name.value; saveState(); });
+      nameWrap.appendChild(name);
+
+      const moveBtns = document.createElement("div");
+      moveBtns.className="moveBtns";
+      const up = document.createElement("button");
+      up.className="iconBtn"; up.type="button"; up.textContent="↑";
+      up.disabled = idx===0;
+      up.onclick=()=>{ moveByIndex(arr, idx, idx-1); saveState(); renderFixedChecklist(groupKey); };
+      const down = document.createElement("button");
+      down.className="iconBtn"; down.type="button"; down.textContent="↓";
+      down.disabled = idx===arr.length-1;
+      down.onclick=()=>{ moveByIndex(arr, idx, idx+2); saveState(); renderFixedChecklist(groupKey); };
+      moveBtns.append(up,down);
+
+      row.append(handle, cb, nameWrap, moveBtns);
+      container.appendChild(row);
+    });
+
+    updateCountsDom(groupKey);
+  }
+
+  
+
+  function renderAll(){
+    $("dailyTime").value = state.config.dailyResetTime;
+    $("weeklyDay").value = String(state.config.weeklyResetDay);
+    $("weeklyTime").value = state.config.weeklyResetTime;
+
+    $("dailyCount").value = state.config.dailyCount;
+    $("weeklyCount").value = state.config.weeklyCount;
+    // $("everyXCount").value = state.config.everyXCount;
+    // $("advWeeklyCount").value = state.config.advWeeklyCount;
+
+    renderFixedChecklist("daily");
+    renderFixedChecklist("weekly");
+    // renderEveryX();
+    // renderAdvWeekly();
+  }
+
+  // -------- tick (never rerenders; only updates labels/classes) --------
+  function tick(){
+    const n = nowMs();
+    let dirty = false;
+
+    // daily/weekly countdown + reset
+    for(const gk of ["daily","weekly"]){
+      const g = state.groups[gk];
+      const remaining = (g.nextResetAt||0) - n;
+      $(gk+"Countdown").textContent = fmtCountdown(remaining);
+      if(remaining <= 0) resetFixedGroup(gk);
+    }
+
+  
+
+    // Persist only when needed or every 15s
+    if(dirty || (n - lastSaveAt > 15000)){
+      saveState();
+      lastSaveAt = n;
+    }
+  }
+
+  // -------- settings --------
+  function applySettings(){
+    state.config.dailyResetTime = ($("dailyTime").value || DEFAULT_STATE.config.dailyResetTime).slice(0,5);
+    state.config.weeklyResetDay = clampInt(parseInt($("weeklyDay").value,10),0,6);
+    state.config.weeklyResetTime = ($("weeklyTime").value || DEFAULT_STATE.config.weeklyResetTime).slice(0,5);
+
+    state.config.dailyCount = clampInt(parseInt($("dailyCount").value,10),0,200);
+    state.config.weeklyCount = clampInt(parseInt($("weeklyCount").value,10),0,200);
+  
+
+    ensureCounts();
+
+    const n = nowMs();
+    state.groups.daily.nextResetAt = nextResetFor("daily", n);
+    state.groups.weekly.nextResetAt = nextResetFor("weekly", n);
+
+   
+
+    saveState();
+    renderAll();
+    tick();
+  }
+
+  // -------- export/import --------
+  function exportJson(){
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tagesundWochenplan-backup.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJson(file){
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      try{
+        const imported = JSON.parse(reader.result);
+        state = deepClone(DEFAULT_STATE);
+        if(imported.config) Object.assign(state.config, imported.config);
+        for(const gk of ["daily","weekly","everyX","advWeekly"]){
+          if(imported.groups?.[gk]) Object.assign(state.groups[gk], imported.groups[gk]);
+        }
+        normalizeAll(state);
+        ensureCounts();
+        initSchedules();
+        saveState();
+        renderAll();
+        tick();
+      } catch {
+        alert("Import failed: invalid JSON.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  // -------- wire UI --------
+  $("applySettingsBtn").addEventListener("click", applySettings);
+  $("dailyResetNow").addEventListener("click", ()=>resetFixedGroup("daily"));
+  $("weeklyResetNow").addEventListener("click", ()=>resetFixedGroup("weekly"));
+
+  $("wipeBtn").addEventListener("click", ()=>{
+    localStorage.removeItem(STORAGE_KEY);
+    state = deepClone(DEFAULT_STATE);
+    bootstrap();
+  });
+
+  $("exportBtn").addEventListener("click", exportJson);
+  $("importBtn").addEventListener("click", ()=>$("importFile").click());
+  $("importFile").addEventListener("change",(e)=>{
+    const f = e.target.files && e.target.files[0];
+    if(f) importJson(f);
+    e.target.value = "";
+  });
+
+  function bootstrap(){
+    normalizeAll(state);
+    ensureCounts();
+    initSchedules();
+    saveState();
+    renderAll();
+    tick();
+  }
+
+  bootstrap();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
